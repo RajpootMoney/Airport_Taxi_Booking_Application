@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    ports:
+      - '5000:5000' # Adjust port for your Node.js server
+    volumes:
+      - .:/app
+    working_dir: /app
+    command: npm run server
+    depends_on:
+      - client
+    environment:
+      - NODE_ENV=development
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile.client
+    ports:
+      - '5173:5173' # Vite default port
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+    working_dir: /app
+    command: npm run dev
+    environment:
+      - VITE_API_URL=http://server:5000 # Adjust API URL if needed
+

@@ -1,0 +1,118 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+//generator client {
+//  provider = "prisma-client-js"
+//}
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id       String  @id @default(uuid()) @db.Uuid
+  name     String
+  mobileNumber String  @default("0000000000")
+  email    String  @unique
+  password String
+  avatar   String?
+  role     Role      @default(CUSTOMER)
+  date     DateTime @default(now())
+  resetPasswordToken   String?  
+  resetPasswordExpires DateTime? 
+
+  // Relations
+  customerBookings Booking[] @relation(name: "CustomerBookings")
+  driverBookings   Booking[] @relation(name: "DriverBookings")
+  notifications    Notification[]
+  messagesSent     Message[] @relation(name: "SentMessages")
+  messagesReceived Message[] @relation(name: "ReceivedMessages")
+}
+
+model Booking {
+  id              String   @id @default(uuid()) @db.Uuid
+  customerId      String   @db.Uuid
+  pickupLocation  Json     
+  dropoffLocation Json     
+  fare            Float    @default(0)
+  pickupTime      DateTime @default(now())
+  status          BookingStatus @default(PENDING)
+  assignedDriverId String?  @db.Uuid
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  passengerName        String
+  passengerMobile      String
+  vehicleType          VehicleType
+  noteForDriver        String?
+
+  // Relations
+  customer        User @relation(name: "CustomerBookings", fields: [customerId], references: [id])
+  assignedDriver  User? @relation(name: "DriverBookings", fields: [assignedDriverId], references: [id])
+  messages        Message[] // Chat messages for this booking
+}
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid 
+  message   String   // Notification text
+  type      String   // 'JOB_ASSIGNED', 'MESSAGE', etc.
+  isRead    Boolean  @default(false) // User ne dekhi ya nahi
+  createdAt DateTime @default(now()) 
+
+  // Relation
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model Message {
+  id          String   @id @default(uuid()) @db.Uuid
+  senderId    String   @db.Uuid
+  receiverId  String   @db.Uuid
+  bookingId   String   @db.Uuid  // Link message to a booking
+  content     String  
+  status      MessageStatus @default(SENT)
+  createdAt   DateTime @default(now())
+
+  // Relations
+  sender   User    @relation(name: "SentMessages", fields: [senderId], references: [id])
+  receiver User    @relation(name: "ReceivedMessages", fields: [receiverId], references: [id])
+  booking  Booking @relation(fields: [bookingId], references: [id])
+}
+
+enum MessageStatus {
+  SENT
+  DELIVERED
+  READ
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  COMPLETED
+  CANCELLED
+}
+
+enum Role {
+  ADMIN
+  CUSTOMER
+  DRIVER
+}
+
+enum VehicleType {
+  SEDAN
+  SUV
+  HATCHBACK
+  MINI
+  LUXURY
+}
+
